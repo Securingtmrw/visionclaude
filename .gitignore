@@ -61,3 +61,6 @@ npm-debug.log*
 # Temporary
 tmp/
 *.tmp
+
+# Local Claude Code permissions (never commit)
+.claude/settings.local.json

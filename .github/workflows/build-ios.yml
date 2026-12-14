@@ -1,0 +1,67 @@
+# Builds an UNSIGNED VisionClaude.ipa on a GitHub-hosted Mac.
+# Sign and install it from Windows with Sideloadly (it signs with your own Apple ID).
+name: Build iPhone app (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-sideload]
+    paths:
+      - "ClaudeVision/ios/**"
+      - ".github/workflows/build-ios.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+
+      - name: Build (no code signing)
+        working-directory: ClaudeVision/ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ClaudeVision.xcodeproj \
+            -scheme ClaudeVision \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            DEVELOPMENT_TEAM="" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
+          test -d build/Build/Products/Release-iphoneos/ClaudeVision.app
+
+      - name: Package .ipa
+        working-directory: ClaudeVision/ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/ClaudeVision.app Payload/
+          zip -qry VisionClaude-unsigned.ipa Payload
+          ls -lh VisionClaude-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VisionClaude-unsigned-ipa
+          path: ClaudeVision/ios/VisionClaude-unsigned.ipa
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: ClaudeVision/ios/build.log
+          retention-days: 7
