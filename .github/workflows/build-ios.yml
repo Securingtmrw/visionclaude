@@ -42,8 +42,10 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build | tee build.log | grep -E "error:|warning: .*deprecated|BUILD (SUCCEEDED|FAILED)" || true
-          test -d build/Build/Products/Release-iphoneos/ClaudeVision.app
+            build > build.log 2>&1 || { grep -E "error:|BUILD FAILED" build.log | sort -u | head -60; exit 1; }
+          grep -E "BUILD SUCCEEDED" build.log
+          # The app must contain its main program, not just resources
+          test -f build/Build/Products/Release-iphoneos/ClaudeVision.app/ClaudeVision
 
       - name: Package .ipa
         working-directory: ClaudeVision/ios
