@@ -315,13 +315,17 @@ Bun.serve({
           if (net.family === 'IPv4' && !net.internal) ips.push(net.address)
         }
       }
-      return Response.json({ ips, preferred: ips[0] ?? 'unknown' })
+      // Prefer home-LAN addresses (10.x, 192.168.x, 172.16-31.x); skip link-local 169.254.x
+      const lan = (ip: string) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
+      const usable = ips.filter(ip => !ip.startsWith('169.254.'))
+      return Response.json({ ips: usable, preferred: usable.find(lan) ?? usable[0] ?? 'unknown' })
     }
 
     // ── Token endpoint (localhost only — so user can grab it) ────────
     if (url.pathname === '/token') {
-      const reqHost = req.headers.get('host') ?? ''
-      const isLocal = reqHost.startsWith('localhost') || reqHost.startsWith('127.0.0.1')
+      // Check the real connecting address, not the spoofable Host header
+      const addr = server.requestIP(req)?.address ?? ''
+      const isLocal = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'
       if (!isLocal) {
         return Response.json({ error: 'token only available from localhost' }, { status: 403 })
       }
@@ -531,4 +535,9 @@ log(`   Dashboard:  http://localhost:${PORT}`)
 log(`   Enter token in iOS app → Settings → Channel Token`)
 
 // Auto-open dashboard in default browser
-Bun.spawn(['open', `http://localhost:${PORT}`], { stdout: 'ignore', stderr: 'ignore' })
+try {
+  const dash = `http://localhost:${PORT}`
+  const cmd = process.platform === 'win32' ? ['cmd', '/c', 'start', '', dash]
+    : process.platform === 'darwin' ? ['open', dash] : ['xdg-open', dash]
+  Bun.spawn(cmd, { stdout: 'ignore', stderr: 'ignore' })
+} catch { /* no browser opener available; dashboard is still at the URL above */ }
