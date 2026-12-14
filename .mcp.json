@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "visionclaude": {
-      "command": "bun",
-      "args": ["run", "ClaudeVision/channel/server.ts"]
+      "command": "cmd",
+      "args": ["/c", "bun", "run", "ClaudeVision/channel/server.ts"]
     }
   }
 }
