@@ -25,7 +25,7 @@ With a free Apple ID the app stops opening after **7 days**. Repeat step 2 to re
 
 ## 4. Start the Claude side on the PC
 
-1. Double-click **Start VisionClaude.bat**. The first time, Claude Code asks you to sign in to your Claude account.
+1. Double-click **Start VisionClaude.bat**. The first time, Claude Code asks you to sign in to your Claude account, to trust this folder, and to approve the **visionclaude** server: say yes to all three.
 2. Open <http://localhost:18790> on the PC. It shows the **PC address** and the **Channel Token**.
 
 The firewall only lets devices on the home network (10.1.10.x) reach port 18790.
